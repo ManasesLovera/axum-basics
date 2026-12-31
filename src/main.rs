@@ -60,8 +60,17 @@ async fn list_tasks() -> Json<Vec<Task>> {
     Json(seed_tasks())
 }
 
-async fn create_task() -> &'static str {
-    "a task will be created here"
+async fn create_task(Json(payload): Json<CreateTask>) -> (StatusCode, Json<Task>) {
+
+    let tasks = seed_tasks();
+
+    let task = Task {
+        id: tasks.len() as u32,
+        title: payload.title,
+        done: false
+    };
+
+    (StatusCode::CREATED, Json(task))
 }
 
 async fn get_task(Path(id): Path<u32>) -> Result<Json<Task>, StatusCode> {

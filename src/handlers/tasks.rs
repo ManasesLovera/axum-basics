@@ -63,3 +63,26 @@ pub async fn update(
     Ok(Json(task.clone()))
 
 }
+
+pub async fn delete(
+    State(state): State<AppState>,
+    Path(id): Path<u32>
+) -> StatusCode {
+
+    let mut tasks = state.tasks.lock().unwrap();
+    let before = tasks.len(); // Length before deletion step
+
+    // Only keep tasks that id does not match with {id} from path
+    tasks.retain(|t| t.id != id);
+
+    // If length is less than before count, it means that
+    // a task was deleted
+    if tasks.len() < before {
+        StatusCode::NO_CONTENT
+    }
+    // If same length, it means nothing was deleted
+    else {
+        StatusCode::NOT_FOUND
+    }
+
+}

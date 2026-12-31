@@ -17,8 +17,6 @@ impl AppState {
 
         let current_id = seed.len() as u32;
 
-        println!("Current id is: {}", current_id);
-
         Self {
             tasks: Arc::new(Mutex::new(seed)),
             next_id: Arc::new(Mutex::new(current_id + 1))

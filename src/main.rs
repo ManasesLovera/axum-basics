@@ -6,11 +6,22 @@ use axum::{
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
+/*
+ * Serialize: converts rust value into a data format (like JSON, TOML or bytes).
+ */
 #[derive(Serialize, Clone)]
 struct Task {
     id: u32,
     title: String,
     done: bool,
+}
+
+/*
+ * Deserialize: converts data format back into Rust value.
+ */
+#[derive(Deserialize)]
+struct CreateTask {
+    title: String,
 }
 
 #[tokio::main]

@@ -5,7 +5,6 @@ use crate::state::AppState;
 pub fn app(state: AppState) -> Router {
 
     Router::new()
-        .route("/", get(root))
         .route("/health", get(health))
         .route("/tasks", get(tasks::list).post(tasks::create))
         .route("/tasks/{id}", get(tasks::get_one).delete(tasks::delete).patch(tasks::update))

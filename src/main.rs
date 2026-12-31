@@ -3,8 +3,15 @@ use axum::{
     extract::{Path, Query},
     routing::get,
 };
-
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+
+#[derive(Serialize, Clone)]
+struct Task {
+    id: u32,
+    title: String,
+    done: bool,
+}
 
 #[tokio::main]
 async fn main() {

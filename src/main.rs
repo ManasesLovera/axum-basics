@@ -1,6 +1,6 @@
 use axum::{
     Router, Json,
-    extract::{Path, Query},
+    extract::{Path},
     http::StatusCode,
     routing::get,
 };

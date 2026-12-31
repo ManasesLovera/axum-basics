@@ -1,7 +1,7 @@
 use axum::{
     Router, Json,
     extract::{Path, Query},
-//    http::StatusCode,
+    http::StatusCode,
     routing::get,
 };
 use serde::{Deserialize, Serialize};
@@ -64,6 +64,12 @@ async fn create_task() -> &'static str {
     "a task will be created here"
 }
 
-async fn get_task(Path(id): Path<u32>) -> String {
-    format!("Task id: {}", id)
+async fn get_task(Path(id): Path<u32>) -> Result<Json<Task>, StatusCode> {
+    let tasks = seed_tasks();
+
+    tasks
+        .into_iter()
+        .find(|t| t.id == id)
+        .map(Json)
+        .ok_or(StatusCode::NOT_FOUND)
 }

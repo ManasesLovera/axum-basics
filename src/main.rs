@@ -1,10 +1,11 @@
 use axum::{
-    Router,
+    Router, Json,
     extract::{Path, Query},
+//    http::StatusCode,
     routing::get,
 };
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+// use std::collections::HashMap;
 
 /*
  * Serialize: converts rust value into a data format (like JSON, TOML or bytes).
@@ -22,6 +23,14 @@ struct Task {
 #[derive(Deserialize)]
 struct CreateTask {
     title: String,
+}
+
+fn seed_tasks() -> Vec<Task> {
+    vec![
+        Task { id: 1, title: "Learn Rust".to_string(), done: false, },
+        Task { id: 2, title: "Learn Axum".to_string(), done: false, },
+        Task { id: 3, title: "Learn Computer Science".to_string(), done: false, },
+    ]
 }
 
 #[tokio::main]
@@ -47,12 +56,8 @@ async fn health() -> &'static str {
     "ok"
 }
 
-async fn list_tasks(Query(params): Query<HashMap<String, String>>) -> String {
-    let filter = params
-        .get("done")
-        .map_or("everything".to_string(), |v| format!("done={}", v));
-
-    format!("listing tasks, filter: {}", filter)
+async fn list_tasks() -> Json<Vec<Task>> {
+    Json(seed_tasks())
 }
 
 async fn create_task() -> &'static str {

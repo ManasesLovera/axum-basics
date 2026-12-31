@@ -6,6 +6,15 @@ use axum::{
 use crate::models::{Task, CreateTask, UpdateTask};
 use crate::state::AppState;
 
+pub async fn list(
+    State(state): State<AppState>,
+) -> Json<Vec<Task>> {
+
+    let tasks = state.tasks.lock().unwrap();
+
+    Json(tasks.clone())
+}
+
 pub async fn create(
     State(state): State<AppState>,
     Json(payload): Json<CreateTask>,

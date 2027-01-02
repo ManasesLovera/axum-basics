@@ -6,6 +6,7 @@ mod logging;
 
 #[tokio::main]
 async fn main() {
+    dotenvy::dotenv().ok(); // load .env file if present; ignores if missing
 
     tracing_subscriber::fmt()
         .with_env_filter(

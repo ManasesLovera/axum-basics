@@ -1,8 +1,8 @@
 use serde::{Serialize, Deserialize};
 
-#[derive(Clone, Serialize)]
+#[derive(Clone, Serialize, sqlx::FromRow)]
 pub struct Task {
-    pub id: u32,
+    pub id: i64,
     pub title: String,
     pub done: bool
 }

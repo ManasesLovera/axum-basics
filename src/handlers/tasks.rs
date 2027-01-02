@@ -8,44 +8,47 @@ use crate::state::AppState;
 
 pub async fn list(
     State(state): State<AppState>,
-) -> Json<Vec<Task>> {
+) -> Result<Json<Vec<Task>>, StatusCode> {
 
-    let tasks = state.tasks.lock().unwrap();
+    let tasks = sqlx::query_as::<_, Task>("SELECT id, title, done FROM tasks")
+        .fetch_all(&state.pool)
+        .await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    Json(tasks.clone())
+    Ok(Json(tasks))
 }
 
 pub async fn create(
     State(state): State<AppState>,
     Json(payload): Json<CreateTask>,
-) -> (StatusCode, Json<Task>) {
+) -> Result<(StatusCode, Json<Task>), StatusCode> {
 
-    let mut tasks = state.tasks.lock().unwrap();
-    let mut next_id = state.next_id.lock().unwrap();
+    let task = sqlx::query_as::<_, Task>(
+        "INSERT INTO tasks (title) VALUES (?) RETURNING id, title, done",
+    )
+    .bind(payload.title)
+    .fetch_one(&state.pool)
+    .await
+    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    let task = Task {
-        id: *next_id,
-        title: payload.title,
-        done: false
-    };
-
-    *next_id += 1;
-    tasks.push(task.clone());
-
-    (StatusCode::CREATED, Json(task))
+    Ok((StatusCode::CREATED, Json(task)))
 }
 
 pub async fn get_one(
     State(state): State<AppState>,
     Path(id): Path<u32>
 ) -> Result<Json<Task>, StatusCode> {
-    let tasks = state.tasks.lock().unwrap();
 
-    tasks
-        .iter()
-        .find(|t| t.id == id)
-        .map(|t| Json(t.clone()))
-        .ok_or(StatusCode::NOT_FOUND)
+    let task = sqlx::query_as::<_, Task>(
+        "SELECT id, title, done FROM tasks WHERE id = ?"
+    )
+    .bind(id)
+    .fetch_optional(&state.pool)
+    .await
+    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
+    .ok_or(StatusCode::NOT_FOUND)?;
+
+    Ok(Json(task))
 }
 
 pub async fn update(
@@ -54,23 +57,22 @@ pub async fn update(
     Json(payload): Json<UpdateTask>
 ) -> Result<Json<Task>, StatusCode> {
 
-    let mut tasks = state.tasks.lock().unwrap();
-
-    let task = tasks
-        .iter_mut()
-        .find(|t| t.id == id)
+    let task = sqlx::query_as::<_, Task>(
+            "UPDATE tasks
+                SET title = COALESCE(?, title),
+                    done  = COALESCE(?, done)
+              WHERE id = ?
+          RETURNING id, title, done",
+        )
+        .bind(payload.title)
+        .bind(payload.done)
+        .bind(id)
+        .fetch_optional(&state.pool)
+        .await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
         .ok_or(StatusCode::NOT_FOUND)?;
 
-    if let Some(title) = payload.title {
-        task.title = title
-    }
-
-    if let Some(done) = payload.done {
-        task.done = done
-    }
-
-    Ok(Json(task.clone()))
-
+        Ok(Json(task))
 }
 
 pub async fn delete(
@@ -78,20 +80,15 @@ pub async fn delete(
     Path(id): Path<u32>
 ) -> StatusCode {
 
-    let mut tasks = state.tasks.lock().unwrap();
-    let before = tasks.len(); // Length before deletion step
+    let result = sqlx::query("DELETE FROM tasks WHERE id = ?")
+            .bind(id)
+            .execute(&state.pool)
+            .await;
 
-    // Only keep tasks that id does not match with {id} from path
-    tasks.retain(|t| t.id != id);
-
-    // If length is less than before count, it means that
-    // a task was deleted
-    if tasks.len() < before {
-        StatusCode::NO_CONTENT
-    }
-    // If same length, it means nothing was deleted
-    else {
-        StatusCode::NOT_FOUND
-    }
+        match result {
+            Ok(r) if r.rows_affected() == 1 => StatusCode::NO_CONTENT,
+            Ok(_) => StatusCode::NOT_FOUND,
+            Err(_) => StatusCode::INTERNAL_SERVER_ERROR,
+        }
 
 }

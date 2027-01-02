@@ -2,6 +2,7 @@ mod routes;
 mod state;
 mod models;
 mod handlers;
+mod logging;
 
 #[tokio::main]
 async fn main() {

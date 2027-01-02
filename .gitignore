@@ -1,5 +1,10 @@
+# Build / binary app
 /target
 
+# Environment variables
 .env
 .env.*
 !.env.example
+
+# SQLite database
+data.db
